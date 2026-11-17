@@ -115,10 +115,99 @@ function downloadExperimentCsv(game){
  const csv=rows.map(row=>row.map(value=>'"'+String(value??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='flow-evolution-experiment-log.csv';link.click();URL.revokeObjectURL(url);
 }
+// The Blocker Cluster exercise is a learning overlay. It does not mutate game history.
+const BLOCKER_TYPES=[
+ {value:'Dependency',label:'Dependency / waiting on another group'},
+ {value:'Policy',label:'Policy or unclear decision'},
+ {value:'Capacity',label:'Capacity or handoff'},
+ {value:'Quality',label:'Quality or rework'},
+ {value:'Technical',label:'Technical or access issue'},
+ {value:'Other',label:'Other / not yet known'}
+];
+const CLUSTER_KEY='flow-evolution-blocker-clusters-v1';
+const blockerEvidence=game=>{
+ const keys=new Set(['dependency','blocker','aging','review_wait','feedback','handoff','risk','swarm_event']);
+ return (game.events||[]).filter(e=>{
+  const v=String(e.text||'').toLowerCase();
+  if(e.replenishment||e.priorityException)return false;
+  if(e.scenarioKey)return keys.has(e.scenarioKey)||/block(ed|er)|waiting|dependency|handoff|impediment/.test(v);
+  return /block(ed|er)|unblock|dependency|waiting/.test(v);
+ }).map((e,i)=>{
+  const text=String(e.text||'');
+  const scenario=String(e.scenarioKey||'');
+  const lower=text.toLowerCase();
+  const kind=/dependenc|other group|external/.test(lower)||scenario==='dependency'?'Dependency':/quality|defect|rework/.test(lower)?'Quality':/review|handoff|feedback/.test(lower)?'Capacity':/access|environment|technical/.test(lower)?'Technical':'Other';
+  const origin=kind==='Dependency'?'External':'To investigate';
+  const match=text.match(/(?:Task\s*#|ticket\s*#)(\d+)/i);
+  return {id:`${e.day}-${i}`,day:e.day,text,task:match?Number(match[1]):null,category:kind,origin,subcategory:'',manifestation:'',include:!/(unblocked|removed the blocker|resolved the blocker)/i.test(text)};
+ });
+};
+const clusterRowKey=x=>[x.origin,x.category,x.subcategory.trim().toLowerCase()||'Not specified'].join('||');
+function BlockerClusterPractice({game}){
+ const evidence=useMemo(()=>blockerEvidence(game),[game]);
+ const storageKey=CLUSTER_KEY+'-'+String(game.seed)+'-'+String(game.names.join('-'));
+ const [rows,setRows]=useState(()=>{
+  try{const v=JSON.parse(localStorage.getItem(storageKey)||'null');if(Array.isArray(v))return evidence.map(e=>({...e,...v.find(x=>x.id===e.id)}));}catch{}return evidence;
+ });
+ const [focus,setFocus]=useState('');
+ const [scores,setScores]=useState({impact:3,confidence:3,ease:3});
+ const [hypothesis,setHypothesis]=useState('');
+ const [experiment,setExperiment]=useState('');
+ const [evidencePlan,setEvidencePlan]=useState('');
+ useEffect(()=>{try{localStorage.setItem(storageKey,JSON.stringify(rows));}catch{}},[rows,storageKey]);
+ const change=(id,field,value)=>setRows(old=>old.map(x=>x.id===id?{...x,[field]:value}:x));
+ const selected=rows.filter(x=>x.include);
+ const clusters=Object.values(selected.reduce((acc,x)=>{
+  const k=clusterRowKey(x);
+  if(!acc[k])acc[k]={key:k,origin:x.origin,category:x.category,subcategory:x.subcategory.trim()||'Not specified',records:[],days:new Set(),tasks:new Set()};
+  acc[k].records.push(x);acc[k].days.add(x.day);if(x.task)acc[k].tasks.add(x.task);
+  return acc;
+ },{})).sort((a,b)=>b.records.length-a.records.length||a.category.localeCompare(b.category));
+ const active=clusters.find(c=>c.key===focus)||clusters[0];
+ const ice=Number((scores.impact*scores.confidence*scores.ease/3).toFixed(1));
+ const exportCsv=()=>{
+  const cells=[['Day','Included','Origin','Category','Subcategory','Manifestation','Task','Recorded observation'],...rows.map(x=>[x.day,x.include?'Yes':'No',x.origin,x.category,x.subcategory,x.manifestation,x.task??'',x.text])];
+  const csv=cells.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  const file=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download='flow-evolution-blocker-observations.csv';a.click();URL.revokeObjectURL(url);
+ };
+ return <section className="fe-blocker-workshop" aria-label="Blocker clustering practice">
+  <div className="fe-kicker">OPTIONAL PRACTICE · AFTER THE SIMULATION</div>
+  <h3>Blocker Cluster · Find the pattern, then choose the practice</h3>
+  <p>Rather than addressing blockers as isolated tickets, examine repeated signals and discuss where the system needs help. Inspired by the same evidence → cluster → prioritization approach used in the Blocker Cluster dashboard. This is a teaching adaptation, not a connection to Power Apps.</p>
+  <div className="fe-cluster-steps"><span>1 · Review evidence</span><span>2 · Group patterns</span><span>3 · Prioritize with ICE</span><span>4 · Plan one experiment</span></div>
+  <div className="fe-cluster-summary"><SummaryStat name="Candidate observations" value={evidence.length}/><SummaryStat name="Selected evidence" value={selected.length}/><SummaryStat name="Clusters" value={clusters.length}/><SummaryStat name="Distinct days observed" value={new Set(selected.map(x=>x.day)).size}/></div>
+  <h4>1. Review the observations</h4>
+  <p className="fe-muted">These are candidate signals extracted from game events, not verified root causes. Uncheck irrelevant events and classify what the team actually observed. The simulated data does not record a true organization or a reliable incident-by-incident blocked duration.</p>
+  {rows.length===0?<p>No blocker-related events were recorded. Discuss whether the board made blockers visible and what additional evidence a real team would need.</p>:
+   <div className="fe-cluster-observations">{rows.map(x=><div className={'fe-cluster-observation '+(!x.include?'excluded':'')} key={x.id}>
+    <label className="fe-cluster-tick"><input type="checkbox" checked={x.include} onChange={e=>change(x.id,'include',e.target.checked)}/><strong>Day {x.day}{x.task?' · Task #'+x.task:''}</strong></label>
+    <p>{x.text}</p>
+    <div className="fe-cluster-controls"><label>Origin<select value={x.origin} onChange={e=>change(x.id,'origin',e.target.value)}><option>To investigate</option><option>Internal</option><option>External</option></select></label>
+     <label>Category<select value={x.category} onChange={e=>change(x.id,'category',e.target.value)}>{BLOCKER_TYPES.map(t=><option key={t.value} value={t.value}>{t.label}</option>)}</select></label>
+     <label>Sub-category / suspected cause<input value={x.subcategory} maxLength={80} onChange={e=>change(x.id,'subcategory',e.target.value)} placeholder="e.g., waiting for approval"/></label>
+     <label>Manifestation / observed effect<input value={x.manifestation} maxLength={120} onChange={e=>change(x.id,'manifestation',e.target.value)} placeholder="e.g., item stayed in Review"/></label>
+    </div>
+   </div>)}</div>}
+  <h4>2. Look for recurring patterns</h4>
+  {clusters.length===0?<p className="fe-muted">Select at least one relevant observation above to build a cluster.</p>:<div className="fe-cluster-results">{clusters.map(c=><button type="button" key={c.key} className={'fe-cluster-choice '+(c.key===active?.key?'chosen':'')} onClick={()=>setFocus(c.key)}><strong>{c.origin} · {c.category}</strong><span>{c.subcategory}</span><small>{c.records.length} observations · {c.days.size} days represented{c.tasks.size?` · ${c.tasks.size} task(s) referenced`:''}</small></button>)}</div>}
+  <p className="fe-muted">Frequency is not automatically the same as impact. A repeated cluster can be a symptom, and a single severe dependency may matter more than a common minor delay.</p>
+  <h4>3. Decide what matters · ICE prioritization</h4>
+  <p className="fe-muted">Discuss impact, confidence in the evidence, and ease of trying an improvement. These are team judgments (1–5), not calculated truths or employee scores.</p>
+  <div className="fe-cluster-scores">{[['impact','Impact'],['confidence','Confidence'],['ease','Ease']].map(([key,label])=><label key={key}>{label}<select value={scores[key]} onChange={e=>setScores(v=>({...v,[key]:Number(e.target.value)}))}>{[1,2,3,4,5].map(n=><option key={n} value={n}>{n} / 5</option>)}</select></label>)}<div className="fe-cluster-ice"><small>ICE teaching score</small><strong>{ice}</strong><small>Impact × Confidence × Ease ÷ 3</small></div></div>
+  <p><b>Selected cluster:</b> {active?`${active.origin} · ${active.category} · ${active.subcategory}`:'No cluster selected'}</p>
+  <h4>4. Agree one small improvement experiment</h4>
+  <div className="fe-cluster-plan"><label>What might be causing this pattern?<textarea value={hypothesis} onChange={e=>setHypothesis(e.target.value)} rows={2} placeholder="Our hypothesis, not an assumed root cause"/></label><label>What change could we try?<textarea value={experiment} onChange={e=>setExperiment(e.target.value)} rows={2} placeholder="One practice to test with the team"/></label><label>How will we know whether it helped?<textarea value={evidencePlan} onChange={e=>setEvidencePlan(e.target.value)} rows={2} placeholder="A few observable signals and a review date"/></label></div>
+  <div className="fe-cluster-actions"><Button onClick={exportCsv}>Download categorized observations (.csv)</Button><Button kind="primary" disabled={!active||!hypothesis.trim()||!experiment.trim()||!evidencePlan.trim()} onClick={()=>{
+   const v={selectedCluster:active?{origin:active.origin,category:active.category,subcategory:active.subcategory,count:active.records.length}:null,ice,scores,hypothesis,experiment,evidencePlan,observations:rows,simulationSeed:game.seed};
+   const b=new Blob([JSON.stringify(v,null,2)],{type:'application/json'}),url=URL.createObjectURL(b),a=document.createElement('a');a.href=url;a.download='flow-evolution-blocker-cluster-plan.json';a.click();URL.revokeObjectURL(url);
+  }}>Download improvement plan (.json)</Button></div>
+  <p className="fe-muted">This practice is optional. It is complete when the team can explain the evidence, its uncertainties, and why its chosen improvement is worth trying—not when it produces a high score.</p>
+ </section>;
+}
 function FinalReport({game,onReset}){const reports=[1,2,3].map(p=>({p,metric:phaseMetric(game,p)}));const exportData=()=>{const data={type:'flow-evolution-lab',version:1,createdAt:new Date().toISOString(),game};const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'});const url=URL.createObjectURL(blob);const link=document.createElement('a');link.href=url;link.download='flow-evolution-lab-results.json';link.click();URL.revokeObjectURL(url)};
  return <section className="fe-panel fe-final"><div className="fe-kicker">THREE PHASES COMPLETED</div><h2>Flow evolution · team learning report</h2><p>Compare each phase, the chosen policies, and the team's reflections. Results are not a maturity rating or a controlled causal experiment.</p><p className="fe-muted">Understand the measures in a new tab: <MetricLearn id="wip" label="WIP"/><MetricLearn id="throughput" label="Throughput"/><MetricLearn id="blocked" label="Blockers"/><MetricLearn id="lead-time" label="Lead time"/><MetricLearn id="percentiles" label="85th percentile"/></p><div className="fe-table-scroll"><table><thead><tr><th>Measure</th>{PHASES.map((x,i)=><th key={i}>Phase {i+1}<small>{x.name}</small></th>)}</tr></thead><tbody>{[
  ['WIP / column',(_,i)=>game.settings[i].wip],['Practice',(_,i)=>PRACTICES[i].find(x=>x.id===game.settings[i].practice)?.name],['Completed',r=>r.completed],['Throughput / day',r=>r.rate.toFixed(2)],['Blocked at end',r=>r.blocked],['Unfinished WIP',r=>r.wip],['Avg. lead time',r=>r.leadAverage===null?'—':r.leadAverage.toFixed(1)+' days'],['85th-percentile lead time',r=>r.p85===null?'—':r.p85+' days']
- ].map(([name,fn])=><tr key={name}><td>{name}</td>{reports.map(({p,metric},i)=><td key={p}>{fn(metric,i)}</td>)}</tr>)}</tbody></table></div><h3>Team experiment log · all phases</h3><div className="fe-experiment-results">{[0,1,2].map(i=>{const setup=game.settings[i]||{},r=game.reflect[i]||{};return <article key={i} className="fe-experiment-entry"><div className="fe-kicker">PHASE {i+1} · {PHASES[i].name}</div><p><b>Selected WIP and practice:</b> {setup.wip} / {PRACTICES[i].find(x=>x.id===setup.practice)?.name||'—'}</p><p><b>Hypothesis:</b> {setup.reason||'—'}</p><p><b>Expected:</b> {setup.expected||'Not captured'}</p><p><b>Evidence:</b> {setup.measure||'Not captured'}</p><p><b>Guardrails:</b> {setup.guardrails||'None specified'}</p><p><b>Actual outcome:</b> {r.outcome||'Not captured'}</p><p><b>Guardrail review:</b> {r.guardrailReview||'Not captured'}</p><p><b>Lessons:</b> {r.learning||'Not captured'}</p><p><b>Next experiment:</b> {r.experiment||'Not captured'}</p></article>})}</div><h3>Replenishment and priority exceptions</h3>{game.events.filter(e=>e.replenishment||e.priorityException).map((e,i)=><p key={i} className="fe-muted">Day {e.day}: {e.text}</p>)}<h3>Scenario learning across all three phases</h3>{[1,2,3].map(p=><ScenarioLearning key={p} game={game} phase={p}/>)}<h3>What changed in the team’s thinking?</h3><div className="fe-reflections">{game.reflect.map((r,i)=><article key={i}><h4>Phase {i+1}: {PHASES[i].name}</h4><p><b>Observed:</b> {r.observed}</p><p><b>Stress:</b> {r.stress}</p><p><b>Practice to explore:</b> {r.experiment}</p></article>)}</div><div className="fe-actions"><Button kind="primary" onClick={()=>downloadExperimentCsv(game)}>Download experiment log (.csv)</Button><Button onClick={exportData}>Download full results (.json)</Button><Button onClick={()=>window.print()}>Print report / Save PDF</Button><Button onClick={onReset}>Start a new experiment</Button></div></section>
+ ].map(([name,fn])=><tr key={name}><td>{name}</td>{reports.map(({p,metric},i)=><td key={p}>{fn(metric,i)}</td>)}</tr>)}</tbody></table></div><h3>Team experiment log · all phases</h3><div className="fe-experiment-results">{[0,1,2].map(i=>{const setup=game.settings[i]||{},r=game.reflect[i]||{};return <article key={i} className="fe-experiment-entry"><div className="fe-kicker">PHASE {i+1} · {PHASES[i].name}</div><p><b>Selected WIP and practice:</b> {setup.wip} / {PRACTICES[i].find(x=>x.id===setup.practice)?.name||'—'}</p><p><b>Hypothesis:</b> {setup.reason||'—'}</p><p><b>Expected:</b> {setup.expected||'Not captured'}</p><p><b>Evidence:</b> {setup.measure||'Not captured'}</p><p><b>Guardrails:</b> {setup.guardrails||'None specified'}</p><p><b>Actual outcome:</b> {r.outcome||'Not captured'}</p><p><b>Guardrail review:</b> {r.guardrailReview||'Not captured'}</p><p><b>Lessons:</b> {r.learning||'Not captured'}</p><p><b>Next experiment:</b> {r.experiment||'Not captured'}</p></article>})}</div><h3>Replenishment and priority exceptions</h3>{game.events.filter(e=>e.replenishment||e.priorityException).map((e,i)=><p key={i} className="fe-muted">Day {e.day}: {e.text}</p>)}<h3>Scenario learning across all three phases</h3>{[1,2,3].map(p=><ScenarioLearning key={p} game={game} phase={p}/>)}<BlockerClusterPractice game={game}/><h3>What changed in the team’s thinking?</h3><div className="fe-reflections">{game.reflect.map((r,i)=><article key={i}><h4>Phase {i+1}: {PHASES[i].name}</h4><p><b>Observed:</b> {r.observed}</p><p><b>Stress:</b> {r.stress}</p><p><b>Practice to explore:</b> {r.experiment}</p></article>)}</div><div className="fe-actions"><Button kind="primary" onClick={()=>downloadExperimentCsv(game)}>Download experiment log (.csv)</Button><Button onClick={exportData}>Download full results (.json)</Button><Button onClick={()=>window.print()}>Print report / Save PDF</Button><Button onClick={onReset}>Start a new experiment</Button></div></section>
 }
 export default function FlowEvolution(){const [game,setGame]=useState(()=>{try{const g=JSON.parse(localStorage.getItem(STORAGE));return g?.version===1?g:null;}catch{return null;}}),[players,setPlayers]=useState(4),[names,setNames]=useState(['','','','','']),[active,setActive]=useState(1),[flash,setFlash]=useState(null),[seedInput,setSeedInput]=useState('');
  useEffect(()=>{try{if(game)localStorage.setItem(STORAGE,JSON.stringify(game));else localStorage.removeItem(STORAGE);}catch{}},[game]);

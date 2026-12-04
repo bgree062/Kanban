@@ -14,3 +14,5 @@
 .dsu-next-actions { padding: 12px 0 20px; }
 .dsu-next-actions .btn { margin-top: 6px; }
 @media (max-width: 600px) { .dsu-conversation-heading { flex-direction: column; gap: 2px; } .dsu-speaker { padding: 10px 12px; } }
+
+.facilitator-dsu-lead-note{margin:12px 0;padding:12px 14px;border-left:3px solid #c88925;background:#fff8e8;border-radius:6px;color:#173d50;}

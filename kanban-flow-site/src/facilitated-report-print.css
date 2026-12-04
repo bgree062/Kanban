@@ -8,3 +8,7 @@
 .facilitated-retro-field span{display:block;margin-bottom:5px}
 .facilitated-retro-field textarea{display:block;box-sizing:border-box;width:100%;min-height:64px;border:1px solid #adc9d6;border-radius:8px;padding:10px 12px;font:inherit;background:white;color:#123b4d;resize:vertical}
 @media(max-width:620px){.facilitated-report-print{padding:14px}.facilitated-report-print .button-row .btn{width:100%;justify-content:center}}
+
+.facilitated-print-choices{margin-top:18px;border-top:1px solid #ccdde5;padding-top:16px}
+.facilitated-print-choices h3{margin:0 0 8px}
+.facilitated-report-retro{border-top:0;padding-top:0}

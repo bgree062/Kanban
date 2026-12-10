@@ -160,11 +160,46 @@ export default function ContextSwitching() {
         <button type="button" className="cs-quiet" onClick={restartAll}>Try the exercise again</button>
       </section>}
 
-      <section className="cs-panel cs-science">
-        <span className="cs-eyebrow">WHAT THE RESEARCH TELLS US</span><h2>Switching requires mental reorientation.</h2>
-        <p>When we move between tasks, we may need to shift goals and activate a different set of rules. Experimental studies find that switching can slow responses compared with repeating the same task.</p>
-        <div className="cs-fact-grid"><div><strong>A few tenths of a second</strong><p>Switch costs can be small on an individual transition, but repeated changes can add up. This is a general illustration, not a prediction for your exercise.</p><a href="https://www.apa.org/topics/research/multitasking" target="_blank" rel="noreferrer">American Psychological Association ↗</a></div><div><strong>Even predictable switches</strong><p>Experiments found that people can still be slower when switching tasks—even when the sequence of switches is known in advance.</p><a href="https://ora.ox.ac.uk/objects/uuid:6180113d-b831-419b-8716-46652110880d" target="_blank" rel="noreferrer">Rogers &amp; Monsell (1995) ↗</a></div><div><strong>Task complexity matters</strong><p>Researchers found switching-time costs increased as the rules became more complex; cues could reduce some of the cost.</p><a href="https://pubmed.ncbi.nlm.nih.gov/11518143/" target="_blank" rel="noreferrer">Rubinstein, Meyer &amp; Evans (2001) ↗</a></div></div>
-        <p className="cs-disclaimer"><strong>Important:</strong> The percentage above comes from your own simplified writing exercise, not from neuroscience research. It is not a cognitive score or a scientifically measured percentage of wasted effort.</p>
+      <section className="cs-panel cs-science" aria-labelledby="cs-science-title">
+        <span className="cs-eyebrow">THE BRAIN SCIENCE · WHY THE EXPERIENCE MATTERS</span>
+        <h2 id="cs-science-title">The numbers behind our behavior.</h2>
+        <p>When we change tasks, we may need to shift goals, remember where we left off, and activate different rules. Research gives us a reason to examine interruptions and too much work in progress—not a reason to blame people for getting distracted.</p>
+        <div className="cs-research-grid">
+          <article className="cs-research-card">
+            <span className="cs-research-kicker">THE POSSIBLE COST OF REPEATED SWITCHING</span>
+            <div className="cs-research-stat">Up to 40%</div>
+            <p>Psychologist David Meyer described an upper-end <strong>potential loss of productive time</strong> from frequent task switching, as quoted by the American Psychological Association.</p>
+            <div className="cs-time-bar" role="img" aria-label="Illustration of a 40 percent potential switching-cost estimate and 60 percent remaining time"><span className="cs-time-cost"/><span className="cs-time-left"/></div>
+            <div className="cs-time-labels"><span>Illustrative upper bound</span><span>Remaining time</span></div>
+            <p className="cs-research-caveat">Not a universal measured loss. In lab tasks, individual switch delays are sometimes just tenths of a second; effects vary with the work.</p>
+            <a href="https://www.apa.org/topics/research/multitasking" target="_blank" rel="noreferrer">Source: APA · Multitasking: Switching Costs ↗</a>
+          </article>
+          <article className="cs-research-card">
+            <span className="cs-research-kicker">RETURNING TO INTERRUPTED WORK</span>
+            <div className="cs-research-stat">23 min 15 sec</div>
+            <p>Researcher Gloria Mark cited an average interval <strong>before people returned to the original task</strong> after an interruption.</p>
+            <div className="cs-return-graphic" role="img" aria-label="Task A, other activities, then return to Task A"><span>Task A</span><span>Other activities</span><span>Task A</span></div>
+            <div className="cs-return-caption">Time before returning—not continuous time spent trying to refocus</div>
+            <p className="cs-research-caveat">This figure comes from Mark's interview discussing observational research, not a universal recovery-time measurement or a finding that every interruption wastes 23 minutes.</p>
+            <a href="https://www.fastcompany.com/944128/worker-interrupted-cost-task-switching" target="_blank" rel="noreferrer">Source: Gloria Mark interview · Fast Company ↗</a>
+          </article>
+          <article className="cs-research-card">
+            <span className="cs-research-kicker">A LIMITED FOCUS OF ATTENTION</span>
+            <div className="cs-research-stat">About 4</div>
+            <p>Psychologist Nelson Cowan reviewed evidence that people often hold roughly <strong>four chunks of information</strong> in the focus of attention under particular experimental conditions.</p>
+            <div className="cs-chunks" aria-label="Four illustrated information chunks"><span>1</span><span>2</span><span>3</span><span>4</span><span className="cs-chunk-more">+</span></div>
+            <p className="cs-research-caveat">A chunk is a meaningful unit of information, not a task. This does <strong>not</strong> mean a team should have a WIP limit of four.</p>
+            <a href="https://pubmed.ncbi.nlm.nih.gov/11515286/" target="_blank" rel="noreferrer">Source: Cowan (2001) · Short-term memory ↗</a>
+          </article>
+        </div>
+        <div className="cs-residue">
+          <div className="cs-residue-label">ANOTHER PIECE OF THE STORY</div>
+          <h3>Attention residue: unfinished work can follow us.</h3>
+          <p>Researcher Sophie Leroy found that when people switch away from an unfinished task, part of their attention can remain with it. That can interfere with performance on what comes next. The problem is not always how many tasks are on a list; it may be how often we have to shift attention before finishing.</p>
+          <a href="https://www.sciencedirect.com/science/article/pii/S0749597809000399" target="_blank" rel="noreferrer">Source: Leroy (2009) · Attention residue ↗</a>
+        </div>
+        <div className="cs-science-bridge"><strong>So what does this mean for a team?</strong><p>Make work visible. Notice interruptions and unfinished work. Limit simultaneous commitments where it helps, protect focus when practical, and discuss the evidence before changing a policy. The goal is not to eliminate every switch—it is to make better choices about when we switch.</p></div>
+        <p className="cs-disclaimer"><strong>About your result:</strong> The percentage from the three writing rounds is your own <em>illustrative output gap</em>, not a scientifically measured percentage of brain effort lost. The research figures above describe different studies and contexts; they should not be added together or applied directly to your score.</p>
       </section>
       <section className="cs-panel cs-takeaway"><span className="cs-eyebrow">CONNECT IT TO THE WAY WE WORK</span><h2>Stop starting. Start finishing.</h2><p>In real work, frequent interruptions, changing priorities, and too many active items can make it harder to complete valuable work. The lesson isn't that we must never switch tasks. It's to be intentional about when we switch and whether the change helps the work move forward.</p><div className="cs-questions"><div>What pulled your attention away during the switching round?</div><div>Where does something similar happen in your team?</div><div>What could we finish before starting something else?</div></div><p>Start with what you observed. Choose one small improvement, and see whether it helps. <a href="#flow-assessment">Explore the Flow Assessment →</a></p></section>
       <footer className="cs-footer">Kanban Flow Lab · <a href="https://kanbanflowlab.com">kanbanflowlab.com</a> · Leadership through experimentation</footer>

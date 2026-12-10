@@ -59,3 +59,31 @@
 .cs-questions>div{background:white;border:1px solid #d6e4e9;border-radius:11px;padding:17px;line-height:1.45;font-weight:700}
 .cs-footer{font-size:.82rem;color:#607985;padding:22px 0}
 @media(max-width:720px){.cs-round-cards,.cs-result-cards,.cs-fact-grid,.cs-questions{grid-template-columns:1fr}.cs-live-top{align-items:flex-start}.cs-panel{padding:19px}.cs-hero{padding:38px 0}.cs-insight{flex-direction:column;align-items:flex-start}.cs-insight .cs-number{font-size:4.4rem}.cs-clock{padding:18px}}
+
+/* Evidence-led brain science cards; retain the self-guided timer and results */
+.cs-research-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:22px 0}
+.cs-research-card{border:1px solid #d7e5eb;border-radius:14px;background:#fbfdfe;padding:20px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.cs-research-card p{margin:0;font-size:.88rem;line-height:1.6}
+.cs-research-kicker{color:#5b7180;font-size:.68rem;font-weight:850;letter-spacing:.08em;line-height:1.4}
+.cs-research-stat{font-size:clamp(1.6rem,3vw,2.25rem);font-weight:850;letter-spacing:-.04em;color:#c27e20;line-height:1.12;font-variant-numeric:tabular-nums}
+.cs-research-caveat{border-top:1px solid #e0e9ec;padding-top:10px;color:#607783!important;font-size:.79rem!important}
+.cs-research-card a{font-size:.77rem;line-height:1.45;margin-top:auto;word-break:break-word}
+.cs-time-bar{display:flex;overflow:hidden;height:14px;border-radius:99px;background:#d9e7ea;margin-top:4px}
+.cs-time-cost{width:40%;background:#c58b30}
+.cs-time-left{width:60%;background:#063d56}
+.cs-time-labels{display:flex;justify-content:space-between;gap:8px;color:#647a86;font-size:.68rem}
+.cs-return-graphic{display:grid;grid-template-columns:1fr 2fr 1fr;gap:6px;margin-top:7px}
+.cs-return-graphic span{background:#083c56;color:#fff;border-radius:7px;padding:12px 5px;font-size:.79rem;text-align:center;font-weight:700}
+.cs-return-graphic span:nth-child(2){background:#d4a152;color:#1a3340}
+.cs-return-caption{font-size:.71rem;color:#657983;line-height:1.4;text-align:center}
+.cs-chunks{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;padding:12px 0}
+.cs-chunks span{display:flex;align-items:center;justify-content:center;width:37px;height:40px;border-radius:7px;background:#0b425a;color:#fff;font-weight:800}
+.cs-chunks span.cs-chunk-more{border:1px dashed #c58b30;background:transparent;color:#956321}
+.cs-residue{padding:23px;background:#edf6f8;border:1px solid #cfdee5;border-radius:13px;margin:20px 0}
+.cs-residue-label{font-size:.7rem;letter-spacing:.1em;color:#b16e16;font-weight:850}
+.cs-residue h3{font-size:1.2rem;color:#08354b;margin:8px 0}
+.cs-residue p{margin:0 0 12px}
+.cs-residue a{font-size:.85rem}
+.cs-science-bridge{border-left:4px solid #c58b30;padding:6px 0 6px 16px;margin:18px 0}
+.cs-science-bridge p{margin:7px 0 0}
+@media(max-width:860px){.cs-research-grid{grid-template-columns:1fr}.cs-research-stat{font-size:2.1rem}}

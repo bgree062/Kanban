@@ -9,6 +9,7 @@ import './home-journey.css';
 import './journey-page.css';
 import './facilitated-dsu.css';
 import './facilitated-report-print.css';
+import ContextSwitching from './ContextSwitching.jsx';
 import {printFacilitatedReport} from './facilitated-print.js';
 import FlowAssessment from './FlowAssessment.jsx';
 import FlowEvolution from './FlowEvolution.jsx';
@@ -36,15 +37,15 @@ function Nav({page}){
       </div>
       {navLink({key:'assessment',label:'Flow Assessment',href:'#flow-assessment'})}
       {navLink({key:'story',label:'The Data & The Story',href:'#data-and-story'})}
-      <div className={'flow-nav-group'+((page==='about'||page==='journey')?' active':'')}>
+      <div className={'flow-nav-group'+((page==='about'||page==='journey'||page==='context')?' active':'')}>
         <button type="button" className="flow-nav-trigger" aria-haspopup="true" aria-label="More pages">More <span aria-hidden="true">⌄</span></button>
-        <div className="flow-nav-dropdown flow-nav-more">{navLink({key:'journey',label:'The Journey',href:'#journey'})}{navLink({key:'about',label:'About Me',href:'#about-me'})}</div>
+        <div className="flow-nav-dropdown flow-nav-more">{navLink({key:'context',label:'Context Switching Lab',href:'#context-switching'})}{navLink({key:'journey',label:'The Journey',href:'#journey'})}{navLink({key:'about',label:'About Me',href:'#about-me'})}</div>
       </div>
     </nav>
     <button type="button" className="flow-nav-mobile-toggle" aria-label={open?'Close navigation':'Open navigation'} aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?'Close ×':'Menu ☰'}</button>
   </div>{open&&<nav className="flow-nav-mobile" aria-label="Mobile navigation">
     {navLink({key:'home',label:'Home',href:'#home'})}<strong>Simulations</strong>{simLinks.map(navLink)}
-    {navLink({key:'assessment',label:'Flow Assessment',href:'#flow-assessment'})}{navLink({key:'story',label:'The Data & The Story',href:'#data-and-story'})}{navLink({key:'journey',label:'The Journey',href:'#journey'})}{navLink({key:'about',label:'About Me',href:'#about-me'})}
+    {navLink({key:'assessment',label:'Flow Assessment',href:'#flow-assessment'})}{navLink({key:'story',label:'The Data & The Story',href:'#data-and-story'})}{navLink({key:'context',label:'Context Switching Lab',href:'#context-switching'})}{navLink({key:'journey',label:'The Journey',href:'#journey'})}{navLink({key:'about',label:'About Me',href:'#about-me'})}
   </nav>}</header>;
 }
 
@@ -211,6 +212,7 @@ function App(){
     return (hash==='#kmm-assessment'||hash==='#flow-assessment')?'assessment':
       hash==='#flow-evolution'?'evolution':
       hash==='#journey'?'journey':
+      hash==='#context-switching'?'context':
       (hash==='#data-and-story'||hash.startsWith('#metric-'))?'story':
       hash==='#about-me'||hash==='#contact'?'about':
       hash==='#how-it-works'?'home':hash==='#facilitated'||hash==='#simulator'?'facilitated':'home';
@@ -229,7 +231,7 @@ function App(){
     }
   },[page]);
   return <><Nav page={page}/><main>
-    {page==='journey'?<JourneyPage/>:page==='story'?<DataStory/>:page==='evolution'?<FlowEvolution/>:page==='assessment'?<FlowAssessment/>:page==='about'?<AboutMe/>:page==='facilitated'?
+    {page==='context'?<ContextSwitching/>:page==='journey'?<JourneyPage/>:page==='story'?<DataStory/>:page==='evolution'?<FlowEvolution/>:page==='assessment'?<FlowAssessment/>:page==='about'?<AboutMe/>:page==='facilitated'?
       <><FacilitatedHero/><Simulator/><Footer/></>:
       <><Intro/><LearningJourney/><ChooseSimulation/><WhyFlowWorks/><VideoPreviewPlaceholder/><div className="wrap journey-home-teaser"><div><span className="journey-overline">BEHIND THE LAB</span><h2>Every improvement starts somewhere.</h2><p>See how a simple Excel dashboard became a way to learn from teams, experiment with WIP limits, and ask better questions about flow.</p></div><a href="#journey">See the journey →</a></div><FoundationalDetails/><div className="wrap home-credit"><p>Simulation card rules adapted from <a href="https://www.agendashift.com/resources/featureban" target="_blank" rel="noopener noreferrer">Featureban by Mike Burrows</a> under <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 4.0</a>. <a href="#about-me">Origins &amp; Acknowledgments</a>.</p></div><footer className="footer"><div className="wrap">Kanban Flow Lab · Leadership through experimentation.</div></footer></>}
   </main></>;

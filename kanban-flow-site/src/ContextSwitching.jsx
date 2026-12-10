@@ -1,75 +1,173 @@
-import React, {useCallback, useEffect, useMemo, useState} from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import './context-switching.css';
 
-const API=import.meta.env.VITE_SUPABASE_URL;
-const KEY=import.meta.env.VITE_SUPABASE_ANON_KEY;
-const configured=Boolean(API&&KEY&&API.startsWith('https://'));
-const labels=['Numbers','Letters','Alternating pairs'];
-const LOCAL_KEY='kfl-context-switching-device-id';
-function deviceId(){let id=localStorage.getItem(LOCAL_KEY);if(!id){id=crypto.randomUUID();localStorage.setItem(LOCAL_KEY,id)}return id}
-async function rpc(fn,data){if(!configured)throw Error('Workshop results database is not configured. Add VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY to the main site Vercel project.');
- const r=await fetch(`${API.replace(/\/$/,'')}/rest/v1/rpc/${fn}`,{method:'POST',headers:{'apikey':KEY,'Authorization':`Bearer ${KEY}`,'Content-Type':'application/json'},body:JSON.stringify(data)});
- const text=await r.text();let json;try{json=JSON.parse(text)}catch{json=null}
- if(!r.ok)throw Error(json?.message||`Database request failed (${r.status})`);
- return json;
+const DURATION = 60;
+const STEPS = [
+  {
+    heading: 'Numbers',
+    name: 'Round 1',
+    instruction: 'Write 1–10, then repeat 1–10 until the timer ends.',
+    measure: 'Count each correctly completed number.',
+    input: 'Numbers written',
+    placeholder: 'e.g., 48',
+  },
+  {
+    heading: 'Letters',
+    name: 'Round 2',
+    instruction: 'Write A–Z, then start again at A until the timer ends.',
+    measure: 'Count each correctly completed letter.',
+    input: 'Letters written',
+    placeholder: 'e.g., 52',
+  },
+  {
+    heading: 'Switching',
+    name: 'Round 3',
+    instruction: 'Alternate: 1-A, 2-B, 3-C … 10-J, then start again at 1-A.',
+    measure: 'Count complete number–letter pairs. One pair counts as ONE, not two.',
+    input: 'Complete pairs written',
+    placeholder: 'e.g., 16',
+  },
+];
+
+const MAX_COUNT = 500;
+function validCount(v) {
+  return v !== '' && /^\d+$/.test(String(v)) && Number(v) >= 0 && Number(v) <= MAX_COUNT;
 }
-const sessionFromUrl=()=>new URLSearchParams(window.location.search).get('cs')?.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12)||'';
-function formatNum(value){return new Intl.NumberFormat().format(value||0)}
-// Descriptive exercise calculation, not a controlled cognitive switching-cost measure.
-// If a number takes 60/N seconds and a letter takes 60/L seconds, their combined
-// no-switch pair rate is 1 / (1/N + 1/L) = N*L/(N+L) pairs per minute.
-function switchingEstimate(numbers,letters,pairs){
- const n=Number(numbers),l=Number(letters),p=Number(pairs);
- if(!Number.isFinite(n)||!Number.isFinite(l)||!Number.isFinite(p)||n<=0||l<=0||p<0)return null;
- const expected=n*l/(n+l);
- return {expected, observed:p, percentage:Math.max(0,Math.min(100,(1-p/expected)*100)),isAbove:p>expected};
+function getEstimate([n, l, p]) {
+  if (!validCount(n) || !validCount(l) || !validCount(p) || Number(n) === 0 || Number(l) === 0) return null;
+  const numbers = Number(n), letters = Number(l), pairs = Number(p);
+  const baseline = numbers * letters / (numbers + letters);
+  const rawGap = (1 - pairs / baseline) * 100;
+  return { baseline, pairs, gap: Math.max(0, Math.min(100, rawGap)), faster: pairs > baseline };
 }
-export default function ContextSwitching(){
- const [code,setCode]=useState(sessionFromUrl);
- const [hostKey,setHostKey]=useState(()=>sessionFromUrl()?localStorage.getItem(`kfl-cs-host-${sessionFromUrl()}`)||'':'');
- const [inputCode,setInputCode]=useState('');
- const [values,setValues]=useState(['','','']);
- const [submitted,setSubmitted]=useState(false);
- const [results,setResults]=useState(null);
- const [busy,setBusy]=useState(false);
- const [error,setError]=useState('');
- const [copied,setCopied]=useState(false);
- const [seconds,setSeconds]=useState(60);
- const [timerRunning,setTimerRunning]=useState(false);
- const [round,setRound]=useState(0);
- const landingUrl=`${window.location.origin}/#context-switching`;
- const joinUrl=code?`${window.location.origin}/?cs=${encodeURIComponent(code)}#context-switching`:landingUrl;
- const qrUrl=`https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&format=png&data=${encodeURIComponent(joinUrl)}`;
- const start=async()=>{setError('');setBusy(true);try{const a=await rpc('cs_create_session',{});const c=a.code;localStorage.setItem(`kfl-cs-host-${c}`,a.host_key);setHostKey(a.host_key);setCode(c);history.replaceState(null,'',`?cs=${encodeURIComponent(c)}#context-switching`);setResults(null);setSubmitted(false)}catch(e){setError(e.message)}finally{setBusy(false)}};
- const join=()=>{const c=inputCode.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,12);if(!c){setError('Enter the session code shown by the facilitator.');return}setCode(c);setHostKey(localStorage.getItem(`kfl-cs-host-${c}`)||'');setError('');setSubmitted(false);history.replaceState(null,'',`?cs=${encodeURIComponent(c)}#context-switching`)};
- const load=useCallback(async()=>{if(!code||!hostKey)return;try{setResults(await rpc('cs_get_results',{p_code:code,p_host_key:hostKey}));setError('')}catch(e){setError(e.message)}},[code,hostKey]);
- useEffect(()=>{if(!code||!hostKey)return;load();const id=setInterval(load,3500);return()=>clearInterval(id)},[code,hostKey,load]);
- useEffect(()=>{if(!timerRunning)return;const id=setInterval(()=>setSeconds(s=>Math.max(0,s-1)),1000);return()=>clearInterval(id)},[timerRunning]);
- useEffect(()=>{if(seconds===0)setTimerRunning(false)},[seconds]);
- const nums=values.map(v=>Number(v));
- const valid=values.every(v=>v!==''&&Number.isInteger(Number(v))&&Number(v)>=0&&Number(v)<=200);
- const send=async()=>{if(!valid){setError('Enter whole-number counts between 0 and 200 for each round.');return}setBusy(true);setError('');try{await rpc('cs_submit_result',{p_code:code,p_device_id:deviceId(),p_numbers:nums[0],p_letters:nums[1],p_pairs:nums[2]});setSubmitted(true)}catch(e){setError(e.message)}finally{setBusy(false)}};
- const average=results?.averages||{};
- const sample=results?.count||0;
- const groupEstimate=sample?switchingEstimate(average.numbers,average.letters,average.pairs):null;
- const personalEstimate=valid?switchingEstimate(nums[0],nums[1],nums[2]):null;
- const labelsRound=['Round 1 · Numbers','Round 2 · Letters','Round 3 · Alternate'];
- return <div className="cs-page"><section className="cs-hero"><div className="cs-width"><span className="cs-eyebrow">KANBAN FLOW LAB · HANDS-ON LEADERSHIP CHALLENGE</span><h1>Context Switching <em>&amp; the Brain</em></h1><p>Experience what happens when your attention moves between tasks. Then compare your results with the room and discuss what this means for focus, quality, and flow.</p><div className="cs-actions"><a href="#home">← Back to Kanban Flow Lab</a><a href="#data-and-story">Explore flow metrics →</a></div></div></section>
- <div className="cs-width cs-content">
- <section className="cs-panel cs-entry-panel"><div className="cs-entry-copy"><span className="cs-eyebrow">SCAN TO JOIN · ENTER YOUR RESULTS</span><h2>{code&&hostKey?'Display this QR to your audience':code?'Workshop result entry':'Join the Context Switching Lab'}</h2><p>{code&&hostKey?'Participants scan to open this workshop session and submit their three counts. Keep this page on the projector to see the group percentage update.':code?'Record your counts below. The group display updates after submission.':'Scan this QR to open the exercise page. For a live group comparison, the facilitator creates a workshop session first; the QR will then link directly to that session.'}</p>{code&&<p className="cs-session-code">Session code: <strong>{code}</strong></p>}{!code&&<details className="cs-host-start"><summary>Facilitator · Create a live workshop session</summary><p>Once started, the QR above switches to a direct participant entry link. Anonymous group results appear on your display.</p><button disabled={busy||!configured} onClick={start}>Create workshop session</button>{!configured&&<p className="cs-warning">Enable the Supabase connection before collecting live group results. Instructions are in the ZIP.</p>}</details>}</div><div className="cs-entry-qr"><img src={qrUrl} width="210" height="210" alt={code?`Scan to join Context Switching workshop ${code}`:'Scan to open the Context Switching Lab page'}/><span>{code?'Scan to enter your numbers':'Scan to open the exercise'}</span><a href={joinUrl} target="_blank" rel="noreferrer">Open join link ↗</a></div></section>
- <section className="cs-panel"><h2>Try the three-round experiment</h2><p>Use paper and a pen. Each round lasts <strong>60 seconds</strong>. Record only correctly completed entries. Work as quickly as you comfortably can without sacrificing accuracy.</p><div className="cs-rounds">
- <div><strong>1. Numbers</strong><p>Write 1–10 repeatedly for one minute. Count each correctly written number.</p></div>
- <div><strong>2. Letters</strong><p>Write A–Z repeatedly for one minute. Count each correctly written letter.</p></div>
- <div><strong>3. Switching</strong><p>Write 1-A, 2-B, 3-C… up to 10-J, then repeat. Count each correctly completed number–letter <em>pair</em>.</p></div>
- </div><div className="cs-timer"><span>{labelsRound[round]}</span><strong aria-live="off">{Math.floor(seconds/60)}:{String(seconds%60).padStart(2,'0')}</strong><div className="cs-timer-buttons"><button type="button" onClick={()=>setTimerRunning(x=>!x)}>{timerRunning?'Pause timer':'Start timer'}</button><button type="button" onClick={()=>{setTimerRunning(false);setSeconds(60);setRound(x=>(x+1)%3)}}>Next round · Reset</button></div></div><p className="cs-note">The alternating round combines two kinds of writing. Your results provide an estimated effort gap for discussion—not a precise measurement of context-switching loss or an individual performance test.</p></section>
- {!code?<section className="cs-panel"><h2>Joining a live workshop?</h2><p>The facilitator will show a session-specific QR code. Scan that code to go straight to result entry, or type the session code here.</p><div className="cs-inputline"><input aria-label="Workshop code" placeholder="Session code" value={inputCode} onChange={e=>setInputCode(e.target.value)}/><button onClick={join}>Join session</button></div></section>:hostKey?<section className="cs-panel"><div className="cs-project-head"><div><span className="cs-eyebrow">FACILITATOR DISPLAY</span><h2>Room results · {code}</h2><p>Ask participants to scan the QR code and enter their three round counts. Results refresh automatically.</p></div><div className="cs-project-actions"><button className="cs-quiet" onClick={async()=>{try{await navigator.clipboard.writeText(joinUrl);setCopied(true)}catch{setError('Copy the address from your browser instead.')}}}>{copied?'Join link copied':'Copy participant join link'}</button></div></div>
- <div className="cs-kpi"><div><span>Submissions</span><strong>{formatNum(sample)}</strong></div><div><span>Number entries / min</span><strong>{formatNum(average.numbers)}</strong></div><div><span>Letter entries / min</span><strong>{formatNum(average.letters)}</strong></div><div><span>Mixed pairs / min</span><strong>{formatNum(average.pairs)}</strong></div></div>
- {sample?<><div className="cs-bars">{[{title:'Numbers',value:average.numbers||0},{title:'Letters',value:average.letters||0},{title:'Alternating pairs',value:average.pairs||0}].map(({title,value})=><div className="cs-bar-row" key={title}><span>{title}</span><div className="cs-bar-rail"><div style={{width:`${100*value/Math.max(1,average.numbers||0,average.letters||0,average.pairs||0)}%`}}/></div><b>{Math.round(value*10)/10}</b></div>)}</div>
- <div className="cs-insight"><span className="cs-eyebrow">ILLUSTRATIVE GROUP ESTIMATE</span><div className="cs-estimate-value">{groupEstimate?`${groupEstimate.percentage.toFixed(0)}%`:'—'}</div><strong>Estimated effort lost in the alternating round</strong><p>{groupEstimate?`Based on the room's averages, about ${groupEstimate.expected.toFixed(1)} pairs could be written in one minute if the separately measured number and letter rates simply combined, compared with ${groupEstimate.observed.toFixed(1)} pairs actually completed.`:'We need positive number and letter counts to calculate a comparison.'}</p>{groupEstimate?.isAbove&&<p>The switching round exceeded the calculated baseline, so the displayed loss is 0%. This does not establish a measured switching benefit.</p>}<p className="cs-note"><strong>How it's calculated:</strong> expected pairs per minute = (number count × letter count) ÷ (number count + letter count). Estimated effort lost = max(0, 100 × (1 − alternating pairs ÷ expected pairs)). This is a classroom comparison, <strong>not a scientific measurement of wasted brain effort</strong>. Differences in task difficulty, practice, and accuracy can also affect the result.</p></div></>:<p className="cs-empty">Waiting for the first anonymous submission. Keep this page open on the projector.</p>}
- <div className="cs-discuss"><h3>Debrief together</h3><ol><li>Which round felt easier or harder, and why?</li><li>What happened to accuracy, concentration, or frustration?</li><li>Where do frequent interruptions occur in our real work?</li></ol><p><strong>Three takeaways:</strong> Attention is limited; interruptions create coordination and reorientation costs; limiting simultaneous work creates more opportunities to finish.</p></div>
- <button className="cs-quiet" onClick={load}>Refresh results now</button></section>:<section className="cs-panel"><span className="cs-eyebrow">PARTICIPANT · ROOM {code}</span><h2>Share your results</h2><p>Enter the number of correctly completed entries in each 60-second round. In Round 3, count completed number–letter pairs (one pair = one count). No name or email is collected. Please submit once per device; resubmitting updates your previous numbers.</p>
- <div className="cs-result-inputs">{labels.map((l,i)=><label key={l}><span>{l}{i===2?' (complete pairs)':' (individual entries)'}</span><input type="number" min="0" max="200" step="1" inputMode="numeric" value={values[i]} onChange={e=>setValues(old=>old.map((v,j)=>j===i?e.target.value:v))} placeholder="0"/></label>)}</div>{personalEstimate&&<div className="cs-personal-estimate"><span>Your estimated effort lost (illustrative)</span><strong>{personalEstimate.percentage.toFixed(0)}%</strong><p>Calculated from your three counts. This is a comparison for discussion, not a measure of your cognitive ability.</p></div>}<button disabled={!valid||busy||!configured} onClick={send}>{busy?'Submitting…':submitted?'Update my results':'Submit my results'}</button>{submitted&&<p className="cs-success" role="status">Your counts were received. The facilitator's dashboard will update shortly.</p>}{!configured&&<p className="cs-warning">Live results have not been configured on this website yet.</p>}</section>}
- {error&&<p className="cs-warning" role="alert">{error}</p>}
- <section className="cs-footer"><h2>What does this mean for leaders?</h2><p>Switching attention can create hidden effort. Rather than treating these classroom counts as proof, use your experience to ask where your team is losing focus—and which small changes might help. <strong>Stop starting. Start finishing.</strong></p><p><a href="https://kanbanflowlab.com">kanbanflowlab.com</a> · Leadership through experimentation</p></section>
- </div></div>;
+function asClock(seconds) {
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+}
+
+export default function ContextSwitching() {
+  const [round, setRound] = useState(0);
+  const [seconds, setSeconds] = useState(DURATION);
+  const [running, setRunning] = useState(false);
+  const [finishedTimer, setFinishedTimer] = useState(false);
+  const [entry, setEntry] = useState('');
+  const [counts, setCounts] = useState(['', '', '']);
+  const [showResults, setShowResults] = useState(false);
+  const target = useRef(null);
+  const remaining = useRef(DURATION);
+  const current = STEPS[round];
+  const estimate = useMemo(() => getEstimate(counts), [counts]);
+
+  useEffect(() => {
+    if (!running) return undefined;
+    const tick = () => {
+      const left = Math.max(0, Math.ceil((target.current - Date.now()) / 1000));
+      remaining.current = left;
+      setSeconds(left);
+      if (left === 0) {
+        setRunning(false);
+        setFinishedTimer(true);
+      }
+    };
+    tick();
+    const interval = window.setInterval(tick, 150);
+    return () => window.clearInterval(interval);
+  }, [running]);
+
+  const startTimer = () => {
+    if (remaining.current === 0) {
+      remaining.current = DURATION;
+      setSeconds(DURATION);
+      setFinishedTimer(false);
+    }
+    target.current = Date.now() + remaining.current * 1000;
+    setRunning(true);
+  };
+  const pauseTimer = () => {
+    remaining.current = Math.max(0, Math.ceil((target.current - Date.now()) / 1000));
+    setSeconds(remaining.current);
+    setRunning(false);
+  };
+  const resetTimer = () => {
+    setRunning(false);
+    setSeconds(DURATION);
+    remaining.current = DURATION;
+    setFinishedTimer(false);
+  };
+  const saveAndAdvance = () => {
+    if (!finishedTimer || !validCount(entry)) return;
+    const updated = [...counts];
+    updated[round] = String(Number(entry));
+    setCounts(updated);
+    if (round === STEPS.length - 1) {
+      setShowResults(true);
+    } else {
+      setRound(round + 1);
+      setEntry('');
+      resetTimer();
+    }
+  };
+  const restartAll = () => {
+    setRunning(false);
+    setRound(0);
+    setSeconds(DURATION);
+    remaining.current = DURATION;
+    setFinishedTimer(false);
+    setCounts(['', '', '']);
+    setEntry('');
+    setShowResults(false);
+  };
+
+  return <div className="cs-page">
+    <header className="cs-hero"><div className="cs-width">
+      <span className="cs-eyebrow">KANBAN FLOW LAB · A HANDS-ON LEARNING EXPERIENCE</span>
+      <h1>Context Switching <em>&amp; the Brain</em></h1>
+      <p>What does changing direction do to our ability to finish? Try three short writing rounds, see your own results, and connect the experience to the way teams work.</p>
+      <div className="cs-actions"><a href="#home">← Back to Kanban Flow Lab</a><a href="#data-and-story">Explore flow metrics →</a></div>
+    </div></header>
+    <main className="cs-width cs-content">
+      <section className="cs-panel cs-intro">
+        <span className="cs-eyebrow">THE CHALLENGE</span>
+        <h2>Three minutes. One useful question.</h2>
+        <p>Grab a pen and paper. You will complete three separate <strong>60-second rounds</strong>. Each timer is controlled on this page. After each round, enter how many correct entries you wrote. Your results stay on your device.</p>
+        <div className="cs-round-cards">
+          {STEPS.map((step, i) => <div className={`cs-round-card ${i === round && !showResults ? 'cs-active' : ''}`} key={step.name}>
+            <span>{step.name}</span><strong>{step.heading}</strong>
+            <small>{counts[i] !== '' ? `${counts[i]} recorded` : i < round ? 'Completed' : i === round && !showResults ? 'Current round' : 'Not started'}</small>
+          </div>)}
+        </div>
+      </section>
+
+      {!showResults ? <section className="cs-panel cs-live" aria-label="Current exercise round">
+        <div className="cs-live-top"><div><span className="cs-eyebrow">{current.name} OF 3</span><h2>{current.heading}</h2></div><span className="cs-length">60 seconds</span></div>
+        <p className="cs-instruction">{current.instruction}</p><p className="cs-note">{current.measure} Accuracy matters more than rushing.</p>
+        <div className="cs-clock"><strong role="timer" aria-label={`${seconds} seconds remaining`}>{asClock(seconds)}</strong><div className="cs-clock-track"><div style={{width: `${(seconds / DURATION) * 100}%`}} /></div><div className="cs-timer-buttons">
+          {!running && !finishedTimer && <button type="button" onClick={startTimer}>{seconds === DURATION ? 'Start 60-second round' : 'Resume timer'}</button>}
+          {running && <button type="button" onClick={pauseTimer}>Pause timer</button>}
+          <button type="button" className="cs-quiet" onClick={resetTimer}>Reset timer</button>
+        </div></div>
+        <div className="cs-after-round">
+          {finishedTimer ? <p className="cs-done" role="status">Time is up. Count your correct entries and enter the result.</p> : <p className="cs-muted">The count field becomes available when this round finishes.</p>}
+          <label htmlFor="cs-count"><strong>{current.input}</strong><input id="cs-count" type="number" inputMode="numeric" min="0" max={MAX_COUNT} step="1" disabled={!finishedTimer} value={entry} onChange={event => setEntry(event.target.value)} placeholder={current.placeholder} /></label>
+          <button type="button" onClick={saveAndAdvance} disabled={!finishedTimer || !validCount(entry)}>{round < 2 ? 'Save result · Next round →' : 'See my results →'}</button>
+          {finishedTimer && entry !== '' && !validCount(entry) && <p className="cs-warning">Enter a whole number from 0 to {MAX_COUNT}.</p>}
+        </div>
+      </section> : <section className="cs-panel cs-results" aria-label="Your results">
+        <span className="cs-eyebrow">YOUR RESULTS · ALL THREE ROUNDS COMPLETE</span>
+        <h2>What did switching cost in this exercise?</h2>
+        <div className="cs-result-cards"><div><span>Numbers</span><strong>{counts[0]}</strong><small>correct numbers</small></div><div><span>Letters</span><strong>{counts[1]}</strong><small>correct letters</small></div><div><span>Switching</span><strong>{counts[2]}</strong><small>correct pairs</small></div></div>
+        {estimate ? <div className="cs-insight"><div className="cs-number">{estimate.gap.toFixed(0)}%</div><div><span className="cs-eyebrow">ESTIMATED OUTPUT GAP</span><h3>Less output while alternating</h3><p>Based on your separate writing rates, a simplified baseline predicts <strong>{estimate.baseline.toFixed(1)} complete pairs</strong> per minute. You completed <strong>{estimate.pairs} pairs</strong> in the switching round.</p>{estimate.faster && <p>Your alternating result exceeded this model's baseline, so the displayed gap is 0%. This does not prove switching improved performance.</p>}</div></div> : <div className="cs-insight"><strong>No percentage calculated.</strong><p>At least one entry was zero. To estimate a comparison, the separate number and letter counts must both be greater than zero.</p></div>}
+        <details className="cs-math"><summary>How is the percentage calculated?</summary><p>Expected pairs/minute = (Numbers × Letters) ÷ (Numbers + Letters).</p><p>Estimated output gap = max(0, [1 − Actual alternating pairs ÷ Expected pairs] × 100%). The result is capped at 100%.</p><p>This model assumes the two separate writing rates simply combine. It does not isolate the actual time or brain energy lost to switching. The rounds involve different writing demands, plus learning and possible errors.</p></details>
+        <button type="button" className="cs-quiet" onClick={restartAll}>Try the exercise again</button>
+      </section>}
+
+      <section className="cs-panel cs-science">
+        <span className="cs-eyebrow">WHAT THE RESEARCH TELLS US</span><h2>Switching requires mental reorientation.</h2>
+        <p>When we move between tasks, we may need to shift goals and activate a different set of rules. Experimental studies find that switching can slow responses compared with repeating the same task.</p>
+        <div className="cs-fact-grid"><div><strong>A few tenths of a second</strong><p>Switch costs can be small on an individual transition, but repeated changes can add up. This is a general illustration, not a prediction for your exercise.</p><a href="https://www.apa.org/topics/research/multitasking" target="_blank" rel="noreferrer">American Psychological Association ↗</a></div><div><strong>Even predictable switches</strong><p>Experiments found that people can still be slower when switching tasks—even when the sequence of switches is known in advance.</p><a href="https://ora.ox.ac.uk/objects/uuid:6180113d-b831-419b-8716-46652110880d" target="_blank" rel="noreferrer">Rogers &amp; Monsell (1995) ↗</a></div><div><strong>Task complexity matters</strong><p>Researchers found switching-time costs increased as the rules became more complex; cues could reduce some of the cost.</p><a href="https://pubmed.ncbi.nlm.nih.gov/11518143/" target="_blank" rel="noreferrer">Rubinstein, Meyer &amp; Evans (2001) ↗</a></div></div>
+        <p className="cs-disclaimer"><strong>Important:</strong> The percentage above comes from your own simplified writing exercise, not from neuroscience research. It is not a cognitive score or a scientifically measured percentage of wasted effort.</p>
+      </section>
+      <section className="cs-panel cs-takeaway"><span className="cs-eyebrow">CONNECT IT TO THE WAY WE WORK</span><h2>Stop starting. Start finishing.</h2><p>In real work, frequent interruptions, changing priorities, and too many active items can make it harder to complete valuable work. The lesson isn't that we must never switch tasks. It's to be intentional about when we switch and whether the change helps the work move forward.</p><div className="cs-questions"><div>What pulled your attention away during the switching round?</div><div>Where does something similar happen in your team?</div><div>What could we finish before starting something else?</div></div><p>Start with what you observed. Choose one small improvement, and see whether it helps. <a href="#flow-assessment">Explore the Flow Assessment →</a></p></section>
+      <footer className="cs-footer">Kanban Flow Lab · <a href="https://kanbanflowlab.com">kanbanflowlab.com</a> · Leadership through experimentation</footer>
+    </main>
+  </div>;
 }

@@ -126,8 +126,8 @@ export default function ContextSwitching() {
     </div></header>
     <main className="cs-width cs-content">
       <section className="cs-panel cs-intro">
-        <span className="cs-eyebrow">THE CHALLENGE</span>
-        <h2>Three minutes. One useful question.</h2>
+        <span className="cs-eyebrow">THE EXPERIMENT</span>
+        <h2>The Experiment: Three rounds. One useful question.</h2>
         <p>Grab a pen and paper. You will complete three separate <strong>60-second rounds</strong>. Each timer is controlled on this page. After each round, enter how many correct entries you wrote. Your results stay on your device.</p>
         <div className="cs-round-cards">
           {STEPS.map((step, i) => <div className={`cs-round-card ${i === round && !showResults ? 'cs-active' : ''}`} key={step.name}>

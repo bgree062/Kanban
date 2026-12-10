@@ -87,3 +87,26 @@
 .cs-science-bridge{border-left:4px solid #c58b30;padding:6px 0 6px 16px;margin:18px 0}
 .cs-science-bridge p{margin:7px 0 0}
 @media(max-width:860px){.cs-research-grid{grid-template-columns:1fr}.cs-research-stat{font-size:2.1rem}}
+
+/* Science section — spacious editorial rows instead of crowded three-column cards */
+.cs-science{max-width:100%}
+.cs-science>p:first-of-type{max-width:73ch}
+.cs-research-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:28px 0}
+.cs-research-card{display:grid;grid-template-columns:minmax(160px,0.31fr) minmax(0,1fr);column-gap:30px;row-gap:11px;align-items:start;padding:25px 28px;background:#fff}
+.cs-research-kicker{grid-column:1;grid-row:1;align-self:end}
+.cs-research-stat{grid-column:1;grid-row:2;align-self:start;font-size:clamp(2rem,3.5vw,3rem)}
+.cs-research-card>p:not(.cs-research-caveat){grid-column:2;grid-row:1 / span 2;font-size:.98rem;line-height:1.7;max-width:66ch;align-self:center}
+.cs-time-bar,.cs-return-graphic,.cs-chunks{grid-column:1 / -1;grid-row:3;margin-top:8px;max-width:650px;width:100%}
+.cs-time-labels,.cs-return-caption{grid-column:1 / -1;grid-row:4;max-width:650px;width:100%}
+.cs-research-caveat{grid-column:1 / -1;grid-row:5;max-width:82ch;padding-top:13px;font-size:.85rem!important;line-height:1.6!important}
+.cs-research-card a{grid-column:1 / -1;grid-row:6;align-self:start;margin-top:4px;font-size:.85rem}
+.cs-chunks{justify-content:flex-start;align-items:center;padding:6px 0}
+.cs-return-graphic{max-width:620px}
+.cs-return-caption{text-align:left}
+@media(max-width:720px){
+ .cs-research-card{grid-template-columns:minmax(0,1fr);gap:10px;padding:21px 19px}
+ .cs-research-kicker,.cs-research-stat,.cs-research-card>p:not(.cs-research-caveat),.cs-time-bar,.cs-time-labels,.cs-return-graphic,.cs-return-caption,.cs-chunks,.cs-research-caveat,.cs-research-card a{grid-column:1;grid-row:auto}
+ .cs-research-card>p:not(.cs-research-caveat){font-size:.92rem}
+ .cs-research-stat{font-size:2.4rem}
+ .cs-return-caption{text-align:center}
+}

@@ -36,17 +36,20 @@ function Nav({page}){
         <button type="button" className="flow-nav-trigger" aria-haspopup="true" aria-label="Simulations menu">Simulations <span aria-hidden="true">⌄</span></button>
         {simMenu}
       </div>
-      {navLink({key:'assessment',label:'Flow Assessment',href:'#flow-assessment'})}
-      {navLink({key:'story',label:'The Data & The Story',href:'#data-and-story'})}
-      <div className={'flow-nav-group'+((page==='about'||page==='journey'||page==='context'||page==='slicing')?' active':'')}>
-        <button type="button" className="flow-nav-trigger" aria-haspopup="true" aria-label="More pages">More <span aria-hidden="true">⌄</span></button>
-        <div className="flow-nav-dropdown flow-nav-more">{navLink({key:'context',label:'Context Switching Lab',href:'#context-switching'})}{navLink({key:'slicing',label:'Work Slicing Lab',href:'#work-slicing'})}{navLink({key:'journey',label:'The Journey',href:'#journey'})}{navLink({key:'about',label:'About Me',href:'#about-me'})}</div>
+      <div className={'flow-nav-group'+((page==='assessment'||page==='story'||page==='context'||page==='slicing')?' active':'')}>
+        <button type="button" className="flow-nav-trigger" aria-haspopup="true" aria-label="Learning Labs menu">Learning Labs <span aria-hidden="true">⌄</span></button>
+        <div className="flow-nav-dropdown flow-nav-more" role="group" aria-label="Learning Labs">{navLink({key:'assessment',label:'Flow Assessment',href:'#flow-assessment'})}{navLink({key:'story',label:'The Data & The Story',href:'#data-and-story'})}{navLink({key:'context',label:'Context Switching Lab',href:'#context-switching'})}{navLink({key:'slicing',label:'Work Slicing Lab',href:'#work-slicing'})}</div>
+      </div>
+      <div className={'flow-nav-group'+((page==='about'||page==='journey')?' active':'')}>
+        <button type="button" className="flow-nav-trigger" aria-haspopup="true" aria-label="My Story menu">My Story <span aria-hidden="true">⌄</span></button>
+        <div className="flow-nav-dropdown flow-nav-more" role="group" aria-label="My Story">{navLink({key:'journey',label:'The Journey',href:'#journey'})}{navLink({key:'about',label:'About Me',href:'#about-me'})}</div>
       </div>
     </nav>
     <button type="button" className="flow-nav-mobile-toggle" aria-label={open?'Close navigation':'Open navigation'} aria-expanded={open} onClick={()=>setOpen(v=>!v)}>{open?'Close ×':'Menu ☰'}</button>
   </div>{open&&<nav className="flow-nav-mobile" aria-label="Mobile navigation">
     {navLink({key:'home',label:'Home',href:'#home'})}<strong>Simulations</strong>{simLinks.map(navLink)}
-    {navLink({key:'assessment',label:'Flow Assessment',href:'#flow-assessment'})}{navLink({key:'story',label:'The Data & The Story',href:'#data-and-story'})}{navLink({key:'context',label:'Context Switching Lab',href:'#context-switching'})}{navLink({key:'slicing',label:'Work Slicing Lab',href:'#work-slicing'})}{navLink({key:'journey',label:'The Journey',href:'#journey'})}{navLink({key:'about',label:'About Me',href:'#about-me'})}
+    <strong>Learning Labs</strong>{navLink({key:'assessment',label:'Flow Assessment',href:'#flow-assessment'})}{navLink({key:'story',label:'The Data & The Story',href:'#data-and-story'})}{navLink({key:'context',label:'Context Switching Lab',href:'#context-switching'})}{navLink({key:'slicing',label:'Work Slicing Lab',href:'#work-slicing'})}
+    <strong>My Story</strong>{navLink({key:'journey',label:'The Journey',href:'#journey'})}{navLink({key:'about',label:'About Me',href:'#about-me'})}
   </nav>}</header>;
 }
 

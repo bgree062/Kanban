@@ -189,3 +189,17 @@
 .cs-pair-example span{font-size:.96rem}
 .cs-pair-example small{font-size:.83rem;color:#506b79}
 .cs-results .cs-result-cards small{line-height:1.5}
+
+/* Classroom mode: all rounds and entry fields remain visible; timer optional. */
+.cs-entry-all{margin-top:12px;border-top:1px solid #dbe8eb;padding-top:22px;display:grid;gap:14px}
+.cs-entry-all>h3{font-size:1.35rem;margin:0}
+.cs-entry-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:stretch}
+.cs-round-entry{background:#f5f9fa;border:1px solid #d7e5eb;border-radius:13px;padding:18px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.cs-round-entry h3{font-size:1.25rem;margin:0}
+.cs-round-entry .cs-instruction{font-size:.92rem;font-weight:680;margin:0}
+.cs-round-entry .cs-note{font-size:.83rem;margin:0;line-height:1.5}
+.cs-round-entry label{display:grid;gap:8px;margin-top:auto;font-size:.88rem}
+.cs-round-entry input{width:100%;max-width:none}
+.cs-round-entry .cs-pair-example{margin:3px 0;gap:4px;padding:12px}
+.cs-entry-all>button{justify-self:start}
+@media(max-width:920px){.cs-entry-grid{grid-template-columns:1fr}.cs-round-entry{gap:9px}.cs-round-entry label{margin-top:8px}}

@@ -6,7 +6,7 @@ const STEPS = [
   {
     heading: 'Numbers',
     name: 'Round 1',
-    instruction: 'Write 0–9, then repeat 0–9 until the timer ends.',
+    instruction: 'Write 0–9, then repeat 0–9 for 60 seconds.',
     measure: 'Count each correctly written digit. Every digit is one character.',
     input: 'Numbers written',
     placeholder: 'e.g., 48',
@@ -14,7 +14,7 @@ const STEPS = [
   {
     heading: 'Letters',
     name: 'Round 2',
-    instruction: 'Write A–Z, then start again at A until the timer ends.',
+    instruction: 'Write A–Z, then start again at A for 60 seconds.',
     measure: 'Count each correctly written letter. Every letter is one character.',
     input: 'Letters written',
     placeholder: 'e.g., 52',
@@ -47,17 +47,14 @@ function asClock(seconds) {
 }
 
 export default function ContextSwitching() {
-  const [round, setRound] = useState(0);
   const [seconds, setSeconds] = useState(DURATION);
   const [running, setRunning] = useState(false);
-  const [finishedTimer, setFinishedTimer] = useState(false);
-  const [entry, setEntry] = useState('');
   const [counts, setCounts] = useState(['', '', '']);
   const [showResults, setShowResults] = useState(false);
   const target = useRef(null);
   const remaining = useRef(DURATION);
-  const current = STEPS[round];
   const estimate = useMemo(() => getEstimate(counts), [counts]);
+  const countsValid = counts.every(validCount);
 
   useEffect(() => {
     if (!running) return undefined;
@@ -65,10 +62,7 @@ export default function ContextSwitching() {
       const left = Math.max(0, Math.ceil((target.current - Date.now()) / 1000));
       remaining.current = left;
       setSeconds(left);
-      if (left === 0) {
-        setRunning(false);
-        setFinishedTimer(true);
-      }
+      if (left === 0) setRunning(false);
     };
     tick();
     const interval = window.setInterval(tick, 150);
@@ -79,7 +73,6 @@ export default function ContextSwitching() {
     if (remaining.current === 0) {
       remaining.current = DURATION;
       setSeconds(DURATION);
-      setFinishedTimer(false);
     }
     target.current = Date.now() + remaining.current * 1000;
     setRunning(true);
@@ -93,29 +86,14 @@ export default function ContextSwitching() {
     setRunning(false);
     setSeconds(DURATION);
     remaining.current = DURATION;
-    setFinishedTimer(false);
   };
-  const saveAndAdvance = () => {
-    if (!finishedTimer || !validCount(entry)) return;
-    const updated = [...counts];
-    updated[round] = String(Number(entry));
-    setCounts(updated);
-    if (round === STEPS.length - 1) {
-      setShowResults(true);
-    } else {
-      setRound(round + 1);
-      setEntry('');
-      resetTimer();
-    }
+  const changeCount = (index, value) => {
+    setCounts(previous => previous.map((count, i) => i === index ? value : count));
+    setShowResults(false);
   };
   const restartAll = () => {
-    setRunning(false);
-    setRound(0);
-    setSeconds(DURATION);
-    remaining.current = DURATION;
-    setFinishedTimer(false);
+    resetTimer();
     setCounts(['', '', '']);
-    setEntry('');
     setShowResults(false);
   };
 
@@ -130,36 +108,43 @@ export default function ContextSwitching() {
       <section className="cs-panel cs-intro">
         <span className="cs-eyebrow">THE EXPERIMENT</span>
         <h2>The Experiment: Three rounds. One useful question.</h2>
-        <p>Grab a pen and paper. You will complete three separate <strong>60-second rounds</strong>. Each timer is controlled on this page. After each round, record how many correct digits, letters, or complete pairs you wrote. Each digit and letter counts as one character. Your results stay on your device.</p>
-        <div className="cs-round-cards">
-          {STEPS.map((step, i) => <div className={`cs-round-card ${i === round && !showResults ? 'cs-active' : ''}`} key={step.name}>
-            <span>{step.name}</span><strong>{step.heading}</strong>
-            <small>{counts[i] !== '' ? `${counts[i]} recorded` : i < round ? 'Completed' : i === round && !showResults ? 'Current round' : 'Not started'}</small>
-          </div>)}
-        </div>
+        <p>Grab a pen and paper. Complete three separate <strong>60-second rounds</strong>. You can use the optional timer here or follow your facilitator's timer. <strong>All three result fields are available anytime</strong>, so you can enter your counts after the classroom activity. Your results stay on your device.</p>
+        <p className="cs-note">Every digit and letter is one character. In the alternating round, enter the number of <strong>complete pairs</strong>; the page counts two characters for each pair. Use the same 60-second duration for each round.</p>
       </section>
 
-      {!showResults ? <section className="cs-panel cs-live" aria-label="Current exercise round">
-        <div className="cs-live-top"><div><span className="cs-eyebrow">{current.name} OF 3</span><h2>{current.heading}</h2></div><span className="cs-length">60 seconds</span></div>
-        <p className="cs-instruction">{current.instruction}</p><p className="cs-note">{current.measure} Accuracy matters more than rushing.</p>{round === 2 && <div className="cs-pair-example"><strong>Example: 0A 1B 2C 3D</strong><span>4 digits + 4 letters = <b>8 characters delivered</b></span><small>Enter 4 complete pairs in the result field. The page counts 8 characters automatically.</small></div>}
+      <section className="cs-panel cs-live" aria-label="Optional timer and experiment results">
+        <div className="cs-live-top"><div><span className="cs-eyebrow">OPTIONAL TIMEKEEPER</span><h2>60-second timer</h2></div><span className="cs-length">Use for any round</span></div>
+        <p className="cs-note">If someone else is timing the activity, skip this timer and enter the results below. Reset it between rounds if you're using it yourself.</p>
         <div className="cs-clock"><strong role="timer" aria-label={`${seconds} seconds remaining`}>{asClock(seconds)}</strong><div className="cs-clock-track"><div style={{width: `${(seconds / DURATION) * 100}%`}} /></div><div className="cs-timer-buttons">
-          {!running && !finishedTimer && <button type="button" onClick={startTimer}>{seconds === DURATION ? 'Start 60-second round' : 'Resume timer'}</button>}
+          {!running && <button type="button" onClick={startTimer}>{seconds === DURATION || seconds === 0 ? 'Start 60-second timer' : 'Resume timer'}</button>}
           {running && <button type="button" onClick={pauseTimer}>Pause timer</button>}
           <button type="button" className="cs-quiet" onClick={resetTimer}>Reset timer</button>
         </div></div>
-        <div className="cs-after-round">
-          {finishedTimer ? <p className="cs-done" role="status">Time is up. Count your correct entries and enter the result.</p> : <p className="cs-muted">The count field becomes available when this round finishes.</p>}
-          <label htmlFor="cs-count"><strong>{current.input}</strong><input id="cs-count" type="number" inputMode="numeric" min="0" max={MAX_COUNT} step="1" disabled={!finishedTimer} value={entry} onChange={event => setEntry(event.target.value)} placeholder={current.placeholder} /></label>
-          <button type="button" onClick={saveAndAdvance} disabled={!finishedTimer || !validCount(entry)}>{round < 2 ? 'Save result · Next round →' : 'See my results →'}</button>
-          {finishedTimer && entry !== '' && !validCount(entry) && <p className="cs-warning">Enter a whole number from 0 to {MAX_COUNT}.</p>}
+        <div className="cs-entry-all">
+          <h3>Enter your results</h3>
+          <p className="cs-note">Complete the three rounds on paper, then enter the counts. The timer is <strong>not required</strong>.</p>
+          <div className="cs-entry-grid">{STEPS.map((step, i) => <div className="cs-round-entry" key={step.name}>
+            <span className="cs-eyebrow">{step.name} OF 3</span>
+            <h3>{step.heading}</h3>
+            <p className="cs-instruction">{step.instruction}</p>
+            <p className="cs-note">{step.measure}</p>
+            {i === 2 && <div className="cs-pair-example"><strong>Example: 0A 1B 2C 3D</strong><span>4 digits + 4 letters = <b>8 characters</b></span><small>Enter 4 complete pairs.</small></div>}
+            <label htmlFor={`cs-count-${i}`}><strong>{step.input}</strong>
+              <input id={`cs-count-${i}`} type="number" inputMode="numeric" min="0" max={MAX_COUNT} step="1" value={counts[i]} onChange={event => changeCount(i,event.target.value)} placeholder={step.placeholder}/>
+            </label>
+            {counts[i] !== '' && !validCount(counts[i]) && <p className="cs-warning">Enter a whole number from 0 to {MAX_COUNT}.</p>}
+          </div>)}</div>
+          <button type="button" onClick={() => setShowResults(true)} disabled={!countsValid}>See my results →</button>
         </div>
-      </section> : <section className="cs-panel cs-results" aria-label="Your results">
-        <span className="cs-eyebrow">YOUR RESULTS · ALL THREE ROUNDS COMPLETE</span>
+      </section>
+
+      {showResults && <section className="cs-panel cs-results" aria-label="Your results">
+        <span className="cs-eyebrow">YOUR RESULTS · ALL THREE COUNTS ENTERED</span>
         <h2>How much did you deliver while switching?</h2>
         <div className="cs-result-cards"><div><span>Numbers round</span><strong>{counts[0]}</strong><small>digit characters</small></div><div><span>Letters round</span><strong>{counts[1]}</strong><small>letter characters</small></div><div><span>Alternating round</span><strong>{Number(counts[2]) * 2}</strong><small>total characters ({counts[2]} pairs)</small></div></div>
-        {estimate ? <div className="cs-insight"><div className="cs-number">{estimate.gap.toFixed(0)}%</div><div><span className="cs-eyebrow">ESTIMATED OUTPUT GAP</span><h3>Estimated difference in output</h3><p>Based on your two single-task writing rates, a simplified one-minute focused baseline predicts <strong>{estimate.baselineCharacters.toFixed(1)} characters</strong> (about {estimate.baselinePairs.toFixed(1)} digit–letter pairs). You actually wrote <strong>{estimate.actualCharacters} characters</strong> during alternating: {estimate.digits} digits and {estimate.letters} letters ({estimate.pairs} complete pairs).</p>{estimate.faster && <p>Your alternating result exceeded this model's baseline, so the displayed gap is 0%. This does not prove switching improved performance.</p>}</div></div> : <div className="cs-insight"><strong>No percentage calculated.</strong><p>At least one entry was zero. To estimate a comparison, the separate number and letter counts must both be greater than zero.</p></div>}
-        <details className="cs-math"><summary>How is the percentage calculated?</summary><p>Numbers and letters are each <strong>one character</strong>. In the alternating round, one complete digit–letter pair = <strong>two characters</strong>. Thus 4 pairs = 4 digits + 4 letters = 8 characters.</p><p>Expected focused characters/minute = 2 × (Number count × Letter count) ÷ (Number count + Letter count). This accounts for the time it would take to write both kinds of characters at the two separately observed rates, within the same 60 seconds.</p><p>Actual alternating characters = 2 × Complete pairs. Estimated output gap = max(0, [1 − Actual alternating characters ÷ Expected focused characters] × 100%). The display is capped at 100%.</p><p>This is a classroom model, not a controlled measure of wasted effort or of brain energy. Learning effects, accuracy and differences between tasks also matter. To keep counting simple, an unfinished pair at the timer is not counted.</p></details>
-        <button type="button" className="cs-quiet" onClick={restartAll}>Try the exercise again</button>
+        {estimate ? <div className="cs-insight"><div className="cs-number">{estimate.gap.toFixed(0)}%</div><div><span className="cs-eyebrow">ESTIMATED OUTPUT GAP</span><h3>Estimated difference in output</h3><p>Based on your two single-task writing rates, a simplified one-minute focused baseline predicts <strong>{estimate.baselineCharacters.toFixed(1)} characters</strong> (about {estimate.baselinePairs.toFixed(1)} digit–letter pairs). You actually wrote <strong>{estimate.actualCharacters} characters</strong> during alternating: {estimate.digits} digits and {estimate.letters} letters ({estimate.pairs} complete pairs).</p>{estimate.faster && <p>Your alternating result exceeded this model's baseline, so the displayed gap is 0%. This does not prove switching improved performance.</p>}</div></div> : <div className="cs-insight"><strong>No percentage calculated.</strong><p>To estimate a comparison, the separate number and letter counts must both be greater than zero.</p></div>}
+        <details className="cs-math"><summary>How is the percentage calculated?</summary><p>Numbers and letters are each <strong>one character</strong>. In the alternating round, one complete digit–letter pair = <strong>two characters</strong>. Thus 4 pairs = 4 digits + 4 letters = 8 characters.</p><p>Expected focused characters/minute = 2 × (Number count × Letter count) ÷ (Number count + Letter count). This accounts for the time it would take to write both kinds of characters at the two separately observed rates, within the same 60 seconds.</p><p>Actual alternating characters = 2 × Complete pairs. Estimated output gap = max(0, [1 − Actual alternating characters ÷ Expected focused characters] × 100%). The display is capped at 100%.</p><p>This is a classroom model, not a controlled measure of wasted effort or brain energy. Learning effects, accuracy and task differences also matter. An unfinished pair is not included in the alternating count.</p></details>
+        <button type="button" className="cs-quiet" onClick={restartAll}>Clear results and try again</button>
       </section>}
 
       <section className="cs-panel cs-science" aria-labelledby="cs-science-title">

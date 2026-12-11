@@ -110,3 +110,16 @@
  .cs-research-stat{font-size:2.4rem}
  .cs-return-caption{text-align:center}
 }
+
+/* Connect limited working memory to everyday tasks */
+.cs-memory-example{grid-column:1/-1;grid-row:3;background:#f0f7f9;border:1px solid #d2e4e9;padding:20px;border-radius:12px;display:grid;gap:15px;max-width:780px}
+.cs-memory-example>strong{font-size:1rem;color:#073c54}
+.cs-memory-context{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.cs-memory-context>div{display:flex;align-items:center;gap:10px;padding:11px;background:white;border:1px solid #dbe7eb;border-radius:9px;font-size:.88rem;font-weight:650}
+.cs-memory-context span{display:inline-flex;align-items:center;justify-content:center;flex:0 0 28px;height:28px;background:#083d54;color:white;border-radius:6px;font-size:.8rem;font-weight:800}
+.cs-memory-event{display:flex;gap:9px;flex-wrap:wrap;border-top:1px solid #d5e4e9;padding-top:12px;font-size:.88rem;line-height:1.55}
+.cs-memory-event strong{color:#083c54}
+.cs-memory-takeaway{grid-column:1/-1;grid-row:4;border-left:3px solid #c58b30;padding:8px 0 8px 14px;margin:0!important;max-width:78ch!important}
+.cs-research-card:has(.cs-memory-example) .cs-research-caveat{grid-row:5}
+.cs-research-card:has(.cs-memory-example) a{grid-row:6}
+@media(max-width:720px){.cs-memory-example,.cs-memory-takeaway{grid-column:1;grid-row:auto}.cs-memory-context{grid-template-columns:1fr}.cs-research-card:has(.cs-memory-example) .cs-research-caveat,.cs-research-card:has(.cs-memory-example) a{grid-row:auto}}

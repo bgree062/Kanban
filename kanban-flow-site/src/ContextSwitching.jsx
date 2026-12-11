@@ -184,11 +184,22 @@ export default function ContextSwitching() {
             <a href="https://www.fastcompany.com/944128/worker-interrupted-cost-task-switching" target="_blank" rel="noreferrer">Source: Gloria Mark interview · Fast Company ↗</a>
           </article>
           <article className="cs-research-card">
-            <span className="cs-research-kicker">A LIMITED FOCUS OF ATTENTION</span>
+            <span className="cs-research-kicker">OUR MENTAL WORKSPACE IS LIMITED</span>
             <div className="cs-research-stat">About 4</div>
-            <p>Psychologist Nelson Cowan reviewed evidence that people often hold roughly <strong>four chunks of information</strong> in the focus of attention under particular experimental conditions.</p>
-            <div className="cs-chunks" aria-label="Four illustrated information chunks"><span>1</span><span>2</span><span>3</span><span>4</span><span className="cs-chunk-more">+</span></div>
-            <p className="cs-research-caveat">A chunk is a meaningful unit of information, not a task. This does <strong>not</strong> mean a team should have a WIP limit of four.</p>
+            <p>Research reviewed by Nelson Cowan suggests we can actively hold roughly <strong>four chunks of information</strong> under certain conditions. The point isn't that we can handle only four tasks. It's that keeping track of work requires mental effort.</p>
+            <div className="cs-memory-example">
+              <strong>Imagine you're finishing a work item.</strong>
+              <div className="cs-memory-context" aria-label="Examples of information we may need while working">
+                <div><span>1</span>What needs to be done</div>
+                <div><span>2</span>What you've already tried</div>
+                <div><span>3</span>What's blocking progress</div>
+                <div><span>4</span>What you'll do next</div>
+              </div>
+              <div className="cs-memory-event"><strong>An interruption arrives.</strong><span>You shift to another problem, with a different set of details to remember.</span></div>
+              <div className="cs-memory-event"><strong>When you return...</strong><span>You may need to reconstruct where you left off before making progress again.</span></div>
+            </div>
+            <p className="cs-memory-takeaway"><strong>Try this:</strong> Make work visible, capture important details outside your head, reduce unnecessary switching, and finish before starting more where practical.</p>
+            <p className="cs-research-caveat">These four examples illustrate task context, not four fixed brain slots. The research does <strong>not</strong> imply a Kanban WIP limit of four.</p>
             <a href="https://pubmed.ncbi.nlm.nih.gov/11515286/" target="_blank" rel="noreferrer">Source: Cowan (2001) · Short-term memory ↗</a>
           </article>
         </div>
